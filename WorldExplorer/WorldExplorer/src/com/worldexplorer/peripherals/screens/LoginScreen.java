@@ -12,7 +12,6 @@ public class LoginScreen extends ScrollPage {
 
     public interface Listener {
         void onLogin(String username, char[] password, boolean remember);
-        void onForgotPassword();
         default void onRegister(String username, char[] password) { }
     }
 
@@ -67,20 +66,10 @@ public class LoginScreen extends ScrollPage {
         c.gridy = 5; c.insets = new Insets(0, 0, 14, 0);
         card.add(pass, c);
 
-        JPanel row = accountOptions;
-        row.setOpaque(false);
-        row.add(remember, java.awt.BorderLayout.WEST);
-        JButton forgot = new JButton("Forgot password?");
-        forgot.setFont(Theme.bold(14));
-        forgot.setForeground(Theme.TEAL);
-        forgot.setBorderPainted(false);
-        forgot.setContentAreaFilled(false);
-        forgot.setFocusPainted(false);
-        forgot.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
-        forgot.addActionListener(e -> { if (listener != null) listener.onForgotPassword(); });
-        row.add(forgot, java.awt.BorderLayout.EAST);
+        accountOptions.setOpaque(false);
+        accountOptions.add(remember, BorderLayout.WEST);
         c.gridy = 6; c.insets = new Insets(0, 0, 6, 0);
-        card.add(row, c);
+        card.add(accountOptions, c);
 
         error.setFont(Theme.bold(14));
         error.setForeground(Theme.RED);

@@ -93,11 +93,6 @@ public class GameGUI extends JFrame {
         login.setListener(new LoginScreen.Listener() {
             @Override public void onLogin(String u, char[] p, boolean remember) { submitAccount(u, p, remember, false); }
             @Override public void onRegister(String u, char[] p) { submitAccount(u, p, false, true); }
-            @Override public void onForgotPassword() {
-                JOptionPane.showMessageDialog(GameGUI.this,
-                        "Password reset is not available in the game.\nAsk the game administrator to reset your account.",
-                        "Forgot password", JOptionPane.INFORMATION_MESSAGE);
-            }
         });
         modes.setListener(this::startMode);
         help.setListener(this::showModes);
