@@ -20,6 +20,7 @@ public class Config {
         java.util.List<Path> dirs = new java.util.ArrayList<>();
         Path cwd = Paths.get("").toAbsolutePath();
         dirs.add(cwd);
+        dirs.add(cwd.resolve("src"));
         dirs.add(cwd.resolve("WorldExplorer"));
         for (Path d = cwd.getParent(); d != null && dirs.size() < 6; d = d.getParent()) dirs.add(d);
         try {

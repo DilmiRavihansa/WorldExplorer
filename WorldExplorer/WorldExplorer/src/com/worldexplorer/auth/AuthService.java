@@ -19,8 +19,26 @@ public class AuthService {
     private final Map<String, Long> lockedUntil = new HashMap<>();
 
     public AuthService(UserRepository users) {
+        this(users, true);
+    }
+
+    public AuthService(UserRepository users, boolean seedDemoUsers) {
         this.users = users;
-        seedDemoUsersIfEmpty();
+        if (seedDemoUsers) seedDemoUsersIfEmpty();
+    }
+
+    public AuthResult register(String username, char[] password) {
+        String name = username == null ? "" : username.trim();
+        if (!name.matches("[A-Za-z0-9_]{3,24}")) {
+            return AuthResult.fail(AuthResult.Status.INVALID_INPUT, "Use 3-24 letters, digits or underscores.");
+        }
+        if (password == null || password.length < 8 || password.length > 128) {
+            return AuthResult.fail(AuthResult.Status.INVALID_INPUT, "Use a password with 8-128 characters.");
+        }
+        if (!users.create(name, PasswordHasher.hash(password))) {
+            return AuthResult.fail(AuthResult.Status.USERNAME_TAKEN, "That username is already taken.");
+        }
+        return AuthResult.ok(name);
     }
 
     /** First run only: creates the demo accounts (stored hashed). Delete users.db to reset. */

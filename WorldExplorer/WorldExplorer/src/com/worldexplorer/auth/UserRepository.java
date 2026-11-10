@@ -8,5 +8,13 @@ public interface UserRepository {
 
     void save(String username, String passwordHash);
 
+    default boolean create(String username, String hash) {
+        synchronized (this) {
+            if (findPasswordHash(username).isPresent()) return false;
+            save(username, hash);
+            return true;
+        }
+    }
+
     boolean isEmpty();
 }

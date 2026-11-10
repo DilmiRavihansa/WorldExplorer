@@ -2,7 +2,7 @@ package com.worldexplorer.auth;
 
 /** Outcome of a login attempt. */
 public class AuthResult {
-    public enum Status { OK, EMPTY_INPUT, BAD_CREDENTIALS, LOCKED }
+    public enum Status { OK, EMPTY_INPUT, BAD_CREDENTIALS, LOCKED, INVALID_INPUT, USERNAME_TAKEN }
 
     private final Status status;
     private final String message;

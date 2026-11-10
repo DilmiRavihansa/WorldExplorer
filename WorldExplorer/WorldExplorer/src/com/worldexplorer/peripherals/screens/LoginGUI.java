@@ -1,14 +1,16 @@
 package com.worldexplorer.peripherals.screens;
 
 import com.worldexplorer.auth.AuthService;
-import com.worldexplorer.auth.FileUserRepository;
+import com.worldexplorer.auth.MySqlUserRepository;
+import com.worldexplorer.db.MySqlDatabase;
 import com.worldexplorer.auth.SessionManager;
 import com.worldexplorer.engine.FishServer;
 import com.worldexplorer.engine.GameServer;
-import com.worldexplorer.engine.Leaderboard;
+import com.worldexplorer.engine.MySqlScoreRepository;
 import com.worldexplorer.peripherals.ui.Theme;
 
 import javax.swing.*;
+import java.nio.file.Path;
 
 /**
  * Start-up class (run this one). It is the "composition root": the only place where the concrete
@@ -34,8 +36,10 @@ public class LoginGUI {
             UIManager.put("PopupMenu.border", javax.swing.BorderFactory.createLineBorder(Theme.BORDER));
             UIManager.put("MenuItem.selectionBackground", Theme.CARD_HI);
             UIManager.put("MenuItem.selectionForeground", Theme.TEAL);
-            new GameGUI(new AuthService(new FileUserRepository()), new SessionManager(),
-                    new GameServer(), new FishServer(), new Leaderboard()).setVisible(true);
+            MySqlDatabase database = new MySqlDatabase();
+            SessionManager sessions = new SessionManager(Path.of("mysql-session.cookie"), Path.of("mysql-sessions.db"));
+            new GameGUI(new AuthService(new MySqlUserRepository(database), false), sessions,
+                    new GameServer(), new FishServer(), new MySqlScoreRepository(database)).setVisible(true);
         });
     }
 }

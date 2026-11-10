@@ -1,6 +1,7 @@
 package com.worldexplorer.engine;
 
 import java.nio.file.Paths;
+import java.util.UUID;
 
 /**
  * Each player has their own game engine: keeps score, level and the current question.
@@ -27,7 +28,9 @@ public class GameEngine {
     private final int secondsPerQuestion = Math.max(0, Config.getInt("question.seconds", 20));
 
     private Game current = null;
+    private final String roundId = UUID.randomUUID().toString();
     private int score = 0;
+    private int earnedBonusPoints;
     private int answered = 0;      // country questions answered (bonus rounds not counted)
     private int lastBonusAt = 0;   // value of 'answered' when the last bonus was offered
     private int lastPoints = 0;
@@ -72,6 +75,7 @@ public class GameEngine {
         if (current != null && i == current.getSolution()) {
             lastPoints = bonus ? bonusPoints : POINTS_PER_ANSWER;
             score += lastPoints;
+            if (bonus) earnedBonusPoints += lastPoints;
             correctCount++;
             return true;
         }
@@ -101,9 +105,14 @@ public class GameEngine {
     /** Saves the final score to the leaderboard (only once) and refreshes the JSON export. */
     public GameSummary endGame() {
         if (!saved) {
+            scores.addRound(roundId, thePlayer, mode, score - earnedBonusPoints, earnedBonusPoints);
             saved = true;
-            scores.add(thePlayer, score);
-            ScoreExporter.exportJson(scores.top(100), Paths.get(Config.get("leaderboard.json", "leaderboard.json")));
+            try {
+                ScoreExporter.exportJson(scores.top(100), Paths.get(Config.get("leaderboard.json", "leaderboard.json")));
+            } catch (IllegalStateException e) {
+                System.getLogger(GameEngine.class.getName()).log(System.Logger.Level.WARNING,
+                        "Score saved, but the leaderboard export could not be refreshed.");
+            }
         }
         return getSummary();
     }

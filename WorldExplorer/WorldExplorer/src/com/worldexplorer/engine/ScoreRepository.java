@@ -6,6 +6,14 @@ import java.util.List;
 public interface ScoreRepository {
     void add(String player, int score);
 
+    default void addRound(String roundId, String player, String mode, int quizPoints, int bonusPoints) {
+        add(player, quizPoints + bonusPoints);
+    }
+
+    default List<ScoreEntry> leaderboard(int n, String player) {
+        return top(n);
+    }
+
     /** Best scores, highest first. */
     List<ScoreEntry> top(int n);
 }

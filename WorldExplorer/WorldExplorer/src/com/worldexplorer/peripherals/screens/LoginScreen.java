@@ -13,6 +13,7 @@ public class LoginScreen extends ScrollPage {
     public interface Listener {
         void onLogin(String username, char[] password, boolean remember);
         void onForgotPassword();
+        default void onRegister(String username, char[] password) { }
     }
 
     private final RoundedPanel card = new RoundedPanel(28, Theme.CARD).stroke(Theme.BORDER).glow(Theme.TEAL).shadow(true);
@@ -21,6 +22,12 @@ public class LoginScreen extends ScrollPage {
     private final FlatCheckBox remember = new FlatCheckBox("Remember me");
     private final JLabel error = new JLabel(" ");
     private final RoundedButton signIn = new RoundedButton("Sign in", RoundedButton.Style.PRIMARY);
+    private final RoundedButton switchForm = new RoundedButton("Create an account", RoundedButton.Style.SECONDARY);
+    private final JLabel title = new JLabel("Welcome back");
+    private final JLabel subtitle = new JLabel("Sign in to continue your quest.");
+    private final JPanel accountOptions = new JPanel(new BorderLayout());
+    private boolean registering;
+    private boolean busy;
     private Listener listener;
     private int padNow = 48;
 
@@ -41,17 +48,15 @@ public class LoginScreen extends ScrollPage {
         c.fill = GridBagConstraints.HORIZONTAL;
         c.anchor = GridBagConstraints.WEST;
 
-        JLabel title = new JLabel("Welcome back");
         title.setFont(Theme.bold(28));
         title.setForeground(Theme.TEXT);
         c.gridy = 0; c.insets = new Insets(0, 0, 4, 0);
         card.add(title, c);
 
-        JLabel sub = new JLabel("Sign in to continue your quest.");
-        sub.setFont(Theme.plain(17));
-        sub.setForeground(Theme.MUTED);
+        subtitle.setFont(Theme.plain(17));
+        subtitle.setForeground(Theme.MUTED);
         c.gridy = 1; c.insets = new Insets(0, 0, 22, 0);
-        card.add(sub, c);
+        card.add(subtitle, c);
 
         c.gridy = 2; c.insets = new Insets(0, 0, 6, 0);
         card.add(label("USERNAME"), c);
@@ -62,7 +67,7 @@ public class LoginScreen extends ScrollPage {
         c.gridy = 5; c.insets = new Insets(0, 0, 14, 0);
         card.add(pass, c);
 
-        JPanel row = new JPanel(new java.awt.BorderLayout());
+        JPanel row = accountOptions;
         row.setOpaque(false);
         row.add(remember, java.awt.BorderLayout.WEST);
         JButton forgot = new JButton("Forgot password?");
@@ -86,11 +91,9 @@ public class LoginScreen extends ScrollPage {
         c.gridy = 8; c.insets = new Insets(0, 0, 14, 0);
         card.add(signIn, c);
 
-        JLabel hint = new JLabel("Demo account: player1 / pass1", SwingConstants.CENTER);
-        hint.setFont(Theme.font(java.awt.Font.PLAIN, 14));
-        hint.setForeground(Theme.SMALL);
         c.gridy = 9; c.insets = new Insets(0, 0, 0, 0);
-        card.add(hint, c);
+        card.add(switchForm, c);
+        switchForm.addActionListener(e -> setRegistrationMode(!registering));
 
         // Events: button click and Enter key in either field all do the same thing
         signIn.addActionListener(e -> submit());
@@ -107,12 +110,14 @@ public class LoginScreen extends ScrollPage {
     }
 
     private void submit() {
-        if (listener == null) return;
+        if (listener == null || busy) return;
         showError(" ");
-        listener.onLogin(user.getText(), pass.getPassword(), remember.isSelected());
+        if (registering) listener.onRegister(user.getText(), pass.getPassword());
+        else listener.onLogin(user.getText(), pass.getPassword(), remember.isSelected());
     }
 
     public void showError(String message) {
+        error.setForeground(Theme.RED);
         error.setText(message == null || message.isEmpty() ? " " : message);
     }
 
@@ -120,6 +125,7 @@ public class LoginScreen extends ScrollPage {
     public void clearPassword() { pass.clear(); pass.focusField(); }
 
     public void reset() {
+        setRegistrationMode(false);
         user.clear();
         pass.clear();
         showError(" ");
@@ -130,8 +136,32 @@ public class LoginScreen extends ScrollPage {
     public void focusUser() { user.focusField(); }
 
     public void setBusy(boolean busy) {
+        this.busy = busy;
+        user.getField().setEditable(!busy);
+        pass.getField().setEditable(!busy);
         signIn.setEnabled(!busy);
-        signIn.setText(busy ? "Signing in..." : "Sign in");
+        switchForm.setEnabled(!busy);
+        signIn.setText(registering ? (busy ? "Creating account..." : "Create account")
+                : (busy ? "Signing in..." : "Sign in"));
+    }
+
+    private void setRegistrationMode(boolean registering) {
+        this.registering = registering;
+        title.setText(registering ? "Create your account" : "Welcome back");
+        subtitle.setText(registering ? "Choose a username and password." : "Sign in to continue your quest.");
+        switchForm.setText(registering ? "Back to sign in" : "Create an account");
+        accountOptions.setVisible(!registering);
+        clearPassword();
+        showError(" ");
+        setBusy(false);
+        revalidate();
+        repaint();
+    }
+
+    public void registrationComplete() {
+        setRegistrationMode(false);
+        error.setForeground(Theme.MINT);
+        error.setText("Account created. Sign in to start playing.");
     }
 
     private int heroHeight() { return Math.max(330, Math.min(420, Math.round(getHeight() * 0.38f))); }

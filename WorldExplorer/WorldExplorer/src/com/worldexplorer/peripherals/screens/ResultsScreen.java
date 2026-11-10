@@ -185,7 +185,7 @@ public class ResultsScreen extends ScrollPage {
         stats.setVisible(true);
         playAgain.setText("Play again");
         changeMode.setVisible(true);
-        fillTable(top, s.getPlayer(), s.getScore());
+        fillTable(top, s.getPlayer());
     }
 
     /** From the menu: only the leaderboard. */
@@ -193,23 +193,24 @@ public class ResultsScreen extends ScrollPage {
         showingFinal = false;
         hero.kicker = "HALL OF FAME";
         hero.title = "Leaderboard";
-        hero.subtitle = "See how you compare with the best explorers.";
+        hero.subtitle = "Compare your best round with other explorers.";
         hero.repaint();
         stats.setVisible(false);
         playAgain.setText("Play now");
         changeMode.setVisible(false);
-        fillTable(top, player, -1);
+        fillTable(top, player);
     }
 
-    private void fillTable(List<ScoreEntry> top, String me, int myScore) {
+    private void fillTable(List<ScoreEntry> top, String me) {
         table.removeAll();
         table.add(new Row(null, "RANK", "PLAYER", "POINTS", false, false));
         boolean marked = false;
         for (int i = 0; i < top.size(); i++) {
             ScoreEntry e = top.get(i);
-            boolean mine = !marked && myScore >= 0 && e.getPlayer().equals(me) && e.getScore() == myScore;
+            int rank = e.getRank() > 0 ? e.getRank() : i + 1;
+            boolean mine = !marked && e.getPlayer().equals(me);
             if (mine) marked = true;
-            table.add(new Row(i, String.valueOf(i + 1), e.getPlayer(), String.valueOf(e.getScore()), mine, i % 2 == 0));
+            table.add(new Row(rank - 1, String.valueOf(rank), e.getPlayer(), String.valueOf(e.getScore()), mine, i % 2 == 0));
         }
         if (top.isEmpty()) {
             JLabel none = new JLabel("No scores yet - be the first!");
@@ -217,6 +218,12 @@ public class ResultsScreen extends ScrollPage {
             none.setForeground(Theme.MUTED);
             none.setBorder(javax.swing.BorderFactory.createEmptyBorder(20, 12, 0, 0));
             table.add(none);
+        }
+        if (!marked && !top.isEmpty()) {
+            JLabel unranked = new JLabel("You are unranked. Play a round to post a score.");
+            unranked.setFont(Theme.plain(14));
+            unranked.setForeground(Theme.MUTED);
+            table.add(unranked);
         }
         table.revalidate();
         table.repaint();

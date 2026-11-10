@@ -10,6 +10,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
+import java.util.Arrays;
 
 /**
  * The main window and the ONLY class that knows all screens and all services (the "controller").
@@ -73,9 +74,11 @@ public class GameGUI extends JFrame {
         setSize(1280, 860);
         setMinimumSize(new Dimension(420, 520));
         setLocationRelativeTo(null);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
-            @Override public void windowClosing(WindowEvent e) { if (gameActive && engine != null) engine.endGame(); }
+            @Override public void windowClosing(WindowEvent e) {
+                if (abandonGame(true)) dispose();
+            }
         });
         startUp();
     }
@@ -88,10 +91,11 @@ public class GameGUI extends JFrame {
             @Override public void onSignOut() { signOut(); }
         });
         login.setListener(new LoginScreen.Listener() {
-            @Override public void onLogin(String u, char[] p, boolean remember) { doLogin(u, p, remember); }
+            @Override public void onLogin(String u, char[] p, boolean remember) { submitAccount(u, p, remember, false); }
+            @Override public void onRegister(String u, char[] p) { submitAccount(u, p, false, true); }
             @Override public void onForgotPassword() {
                 JOptionPane.showMessageDialog(GameGUI.this,
-                        "Password reset is not available in this offline version.\nAsk the game administrator to reset your account.",
+                        "Password reset is not available in the game.\nAsk the game administrator to reset your account.",
                         "Forgot password", JOptionPane.INFORMATION_MESSAGE);
             }
         });
@@ -115,7 +119,12 @@ public class GameGUI extends JFrame {
 
     private void startUp() {
         // "Remember me": a valid session cookie signs the player in again
-        sessions.restore().filter(auth::userExists).ifPresentOrElse(this::enterApp, this::showLogin);
+        try {
+            sessions.restore().filter(auth::userExists).ifPresentOrElse(this::enterApp, this::showLogin);
+        } catch (IllegalStateException e) {
+            showLogin();
+            login.showError("Could not restore your session. Check MySQL and sign in.");
+        }
     }
 
     private void showLogin() {
@@ -125,23 +134,33 @@ public class GameGUI extends JFrame {
         login.focusUser();
     }
 
-    private void doLogin(String username, char[] password, boolean remember) {
+    private void submitAccount(String username, char[] password, boolean remember, boolean registering) {
         login.setBusy(true);
         new SwingWorker<AuthResult, Void>() {
-            @Override protected AuthResult doInBackground() { return auth.login(username, password); }
+            @Override protected AuthResult doInBackground() {
+                try {
+                    return registering ? auth.register(username, password) : auth.login(username, password);
+                } finally {
+                    Arrays.fill(password, '\0');
+                }
+            }
             @Override protected void done() {
                 login.setBusy(false);
                 try {
                     AuthResult r = get();
                     login.clearPassword();
-                    if (r.isSuccess()) {
+                    if (!r.isSuccess()) {
+                        login.showError(r.getMessage());
+                    } else if (registering) {
+                        login.registrationComplete();
+                    } else {
                         sessions.start(r.getUsername(), remember);
                         enterApp(r.getUsername());
-                    } else {
-                        login.showError(r.getMessage());
                     }
                 } catch (Exception ex) {
-                    login.showError("Sign in failed: " + ex.getMessage());
+                    login.clearPassword();
+                    login.showError(ex.getCause() instanceof IllegalStateException setupError
+                            ? setupError.getMessage() : "Account request failed. Try again.");
                 }
             }
         }.execute();
@@ -155,7 +174,7 @@ public class GameGUI extends JFrame {
     }
 
     private void signOut() {
-        abandonGame(true);
+        if (!abandonGame(true)) return;
         sessions.end();
         player = null;
         showLogin();
@@ -168,7 +187,7 @@ public class GameGUI extends JFrame {
             int ok = JOptionPane.showConfirmDialog(this, "Leave the current game?\nYour score so far will be saved.",
                     "World Explorer", JOptionPane.YES_NO_OPTION);
             if (ok != JOptionPane.YES_OPTION) return;
-            abandonGame(true);
+            if (!abandonGame(true)) return;
         }
         if (target == NavBar.Target.LEADERBOARD) showLeaderboard();
         else if (target == NavBar.Target.HELP) showHelp();
@@ -181,9 +200,13 @@ public class GameGUI extends JFrame {
     }
 
     private void showLeaderboard() {
-        nav.setActive(NavBar.Target.LEADERBOARD);
-        results.showLeaderboardOnly(player, scores.top(10));
-        cards.show(deck, RESULTS);
+        try {
+            results.showLeaderboardOnly(player, scores.leaderboard(10, player));
+            nav.setActive(NavBar.Target.LEADERBOARD);
+            cards.show(deck, RESULTS);
+        } catch (IllegalStateException e) {
+            showDatabaseError(e);
+        }
     }
 
     private void showHelp() {
@@ -294,21 +317,39 @@ public class GameGUI extends JFrame {
         if (engine == null) return;
         clock.stop();
         if (feedbackDelay != null) feedbackDelay.stop();
-        GameSummary summary = engine.endGame();
-        gameActive = false;
-        busy = false;
-        nav.setActive(NavBar.Target.LEADERBOARD);
-        results.showFinal(summary, scores.top(10));
-        cards.show(deck, RESULTS);
+        try {
+            GameSummary summary = engine.endGame();
+            var standings = scores.leaderboard(10, summary.getPlayer());
+            gameActive = false;
+            busy = false;
+            nav.setActive(NavBar.Target.LEADERBOARD);
+            results.showFinal(summary, standings);
+            cards.show(deck, RESULTS);
+        } catch (IllegalStateException e) {
+            busy = true;
+            showDatabaseError(e);
+        }
     }
 
     /** Leaves a game without showing results. save = keep the score so far. */
-    private void abandonGame(boolean save) {
+    private boolean abandonGame(boolean save) {
+        if (gameActive && engine != null && save) {
+            try {
+                engine.endGame();
+            } catch (IllegalStateException e) {
+                showDatabaseError(e);
+                return false;
+            }
+        }
         clock.stop();
         if (feedbackDelay != null) feedbackDelay.stop();
-        if (gameActive && engine != null && save) engine.endGame();
         gameActive = false;
         busy = false;
         engine = null;
+        return true;
+    }
+
+    private void showDatabaseError(IllegalStateException error) {
+        JOptionPane.showMessageDialog(this, error.getMessage(), "MySQL", JOptionPane.ERROR_MESSAGE);
     }
 }

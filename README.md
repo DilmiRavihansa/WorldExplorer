@@ -9,6 +9,15 @@ The application fetches the real world country details from REST Countries API a
 
 The project showcases object-oriented programming, integration of REST API, handling of JSON, event-driven programming, user authentication, session management, and graphical user interface development.
 
+
+## Run with MySQL
+
+Use JDK 17 or later and MySQL Server 8.0. Open the MySQL connection in Workbench with a schema administrator account. Open `WorldExplorer/WorldExplorer/schema.sql` using **File → Open SQL Script**. On a fresh setup, replace the password placeholder with the password for the MySQL service account, then execute the script with the lightning-bolt button. An existing account keeps its current password. The game uses the `worldexplorer_db` schema and the `worldexplorer_app` account over TLS by default.
+
+Open `WorldExplorer/WorldExplorer/pom.xml` as a Maven project in IntelliJ so it loads MySQL Connector/J. Create a run configuration for `com.worldexplorer.peripherals.screens.LoginGUI`, use the directory containing `pom.xml` as the working directory, and set `WORLD_EXPLORER_DB_PASSWORD` to the MySQL service account password in the run configuration. For a local launch without environment variables, create `mysql.local.properties` next to `pom.xml` with a `db.password=your_mysql_password` line. Git ignores this file. The environment variable takes precedence when both are set. You can also set `WORLD_EXPLORER_DB_USER` or `WORLD_EXPLORER_DB_URL` if your local setup differs.
+
+Choose **Create an account**, enter a username and password, then sign in. The game stores each round with separate quiz and bonus points. The leaderboard shows each player's highest round total, with alphabetical ordering for ties. It shows the top ten and includes your own position if it is lower. Accounts and scores from the old local files are separate from the MySQL records.
+
 ---
 
  📌 Project Overview
