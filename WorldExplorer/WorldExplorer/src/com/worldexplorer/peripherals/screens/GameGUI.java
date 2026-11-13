@@ -44,7 +44,6 @@ public class GameGUI extends JFrame {
     // state
     private String player = null;
     private GameEngine engine = null;
-    private boolean gameActive = false;
     private boolean busy = false;
     private String lastMode = null;
     private int secondsLeft = 0;
@@ -178,7 +177,7 @@ public class GameGUI extends JFrame {
     // ------------------------------------------------------------------ navigation
 
     private void navigate(NavBar.Target target) {
-        if (gameActive) {
+        if (engine != null) {
             int ok = JOptionPane.showConfirmDialog(this, "Leave the current game?\nYour score so far will be saved.",
                     "World Explorer", JOptionPane.YES_NO_OPTION);
             if (ok != JOptionPane.YES_OPTION) return;
@@ -215,7 +214,6 @@ public class GameGUI extends JFrame {
     private void startMode(String mode) {
         lastMode = mode;
         engine = new GameEngine(player, mode, questions, bonuses, scores);
-        gameActive = true;
         nav.setActive(NavBar.Target.PLAY);
         quiz.showLoading(mode);
         cards.show(deck, QUIZ);
@@ -229,8 +227,8 @@ public class GameGUI extends JFrame {
         new SwingWorker<Game, Void>() {
             @Override protected Game doInBackground() { return e.nextGame(); }
             @Override protected void done() {
+                if (e != engine) return; // Ignore completion from a round the player left.
                 busy = false;
-                if (e != engine || !gameActive) return;   // the player already left
                 Game g = null;
                 try { g = get(); } catch (Exception ex) { /* handled below */ }
                 if (g == null) {
@@ -247,8 +245,7 @@ public class GameGUI extends JFrame {
     private void showGame(Game g) {
         if (g.isBonus()) {
             int every = engine.getBonusEvery();
-            int inCycle = engine.getAnswered() % every == 0 ? every : engine.getAnswered() % every;
-            bonus.showBonus(g, engine.getBonusPoints(), inCycle + " / " + every + " questions");
+            bonus.showBonus(g, engine.getBonusPoints(), every + " / " + every + " questions");
             cards.show(deck, BONUS);
             clock.stop();
             return;
@@ -266,14 +263,14 @@ public class GameGUI extends JFrame {
     }
 
     private void tick() {
-        if (busy || !gameActive) return;
+        if (busy || engine == null) return;
         secondsLeft--;
         quiz.setSecondsLeft(Math.max(secondsLeft, 0));
         if (secondsLeft <= 0) answer(-1, true);
     }
 
     private void answer(int index, boolean timedOut) {
-        if (busy || !gameActive || engine == null) return;
+        if (busy || engine == null) return;
         busy = true;
         clock.stop();
         Game old = engine.getCurrent();
@@ -295,7 +292,7 @@ public class GameGUI extends JFrame {
         }
         feedbackDelay = new Timer(FEEDBACK_MILLIS, ev -> {
             busy = false;
-            if (!gameActive) return;
+            if (engine == null) return;
             if (engine.isRoundOver()) finishGame();
             else {
                 quiz.showLoading(engine.getMode());
@@ -315,7 +312,7 @@ public class GameGUI extends JFrame {
         try {
             GameSummary summary = engine.endGame();
             var standings = scores.leaderboard(10, summary.getPlayer());
-            gameActive = false;
+            engine = null;
             busy = false;
             nav.setActive(NavBar.Target.LEADERBOARD);
             results.showFinal(summary, standings);
@@ -328,7 +325,7 @@ public class GameGUI extends JFrame {
 
     /** Leaves a game without showing results. save = keep the score so far. */
     private boolean abandonGame(boolean save) {
-        if (gameActive && engine != null && save) {
+        if (engine != null && save) {
             try {
                 engine.endGame();
             } catch (IllegalStateException e) {
@@ -338,7 +335,6 @@ public class GameGUI extends JFrame {
         }
         clock.stop();
         if (feedbackDelay != null) feedbackDelay.stop();
-        gameActive = false;
         busy = false;
         engine = null;
         return true;

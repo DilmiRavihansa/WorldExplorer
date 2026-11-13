@@ -59,16 +59,6 @@ public class GameServer implements QuestionProvider {
     }
 
     @Override
-    public boolean isConfigured() { return apiKey() != null; }
-
-    /** Saves the key into config.properties so the player only has to enter it once. */
-    @Override
-    public void configure(String key) {
-        Config.set("api.key", key.trim());
-        cache = null;
-    }
-
-    @Override
     public String getLastError() { return lastError; }
 
     /** Downloads all countries (100 per request on the free plan = 3 requests). */

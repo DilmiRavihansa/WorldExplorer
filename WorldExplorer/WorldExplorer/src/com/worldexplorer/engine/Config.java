@@ -1,7 +1,6 @@
 package com.worldexplorer.engine;
 
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -72,16 +71,4 @@ public class Config {
         return Boolean.parseBoolean(get(key, String.valueOf(defaultValue)));
     }
 
-    /** Stores one setting, keeping all the others. */
-    public static synchronized void set(String key, String value) {
-        try {
-            Properties p = load();
-            p.setProperty(key, value);
-            try (OutputStream out = Files.newOutputStream(file())) {
-                p.store(out, "World Explorer configuration");
-            }
-        } catch (Exception e) {
-            System.out.println("Could not save config.properties: " + e);
-        }
-    }
 }

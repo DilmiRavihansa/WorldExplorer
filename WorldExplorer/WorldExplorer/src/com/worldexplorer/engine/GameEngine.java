@@ -1,6 +1,5 @@
 package com.worldexplorer.engine;
 
-import java.nio.file.Paths;
 import java.util.UUID;
 
 /**
@@ -88,7 +87,6 @@ public class GameEngine {
 
     public int getScore() { return score; }
     public int getLastPoints() { return lastPoints; }
-    public String getPlayer() { return thePlayer; }
     public String getMode() { return mode; }
     public Game getCurrent() { return current; }
     public int getAnswered() { return answered; }
@@ -102,17 +100,11 @@ public class GameEngine {
         return new GameSummary(thePlayer, mode, score, getLevel(), correctCount, incorrectCount);
     }
 
-    /** Saves the final score to the leaderboard (only once) and refreshes the JSON export. */
+    /** Saves this round once and returns its results. */
     public GameSummary endGame() {
         if (!saved) {
             scores.addRound(roundId, thePlayer, mode, score - earnedBonusPoints, earnedBonusPoints);
             saved = true;
-            try {
-                ScoreExporter.exportJson(scores.top(100), Paths.get(Config.get("leaderboard.json", "leaderboard.json")));
-            } catch (IllegalStateException e) {
-                System.getLogger(GameEngine.class.getName()).log(System.Logger.Level.WARNING,
-                        "Score saved, but the leaderboard export could not be refreshed.");
-            }
         }
         return getSummary();
     }

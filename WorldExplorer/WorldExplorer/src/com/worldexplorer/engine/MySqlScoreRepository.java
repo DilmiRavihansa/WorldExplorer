@@ -5,18 +5,12 @@ import com.worldexplorer.db.MySqlDatabase;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 public final class MySqlScoreRepository implements ScoreRepository {
     private final MySqlDatabase database;
 
     public MySqlScoreRepository(MySqlDatabase database) {
         this.database = database;
-    }
-
-    @Override
-    public void add(String player, int score) {
-        addRound(UUID.randomUUID().toString(), player, "Unspecified", score, 0);
     }
 
     @Override
@@ -36,11 +30,6 @@ public final class MySqlScoreRepository implements ScoreRepository {
             // The round UUID is generated once per game and reused when a save is retried.
             if (e.getErrorCode() != 1062) throw MySqlDatabase.failure("Score save", e);
         }
-    }
-
-    @Override
-    public List<ScoreEntry> top(int n) {
-        return leaderboard(n, null);
     }
 
     @Override

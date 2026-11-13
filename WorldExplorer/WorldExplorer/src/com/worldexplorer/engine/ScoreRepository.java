@@ -2,18 +2,9 @@ package com.worldexplorer.engine;
 
 import java.util.List;
 
-/** Where final scores are stored. The engine only knows this interface, not the file format. */
+/** Persists rounds and reads rankings by player identity. */
 public interface ScoreRepository {
-    void add(String player, int score);
+    void addRound(String roundId, String player, String mode, int quizPoints, int bonusPoints);
 
-    default void addRound(String roundId, String player, String mode, int quizPoints, int bonusPoints) {
-        add(player, quizPoints + bonusPoints);
-    }
-
-    default List<ScoreEntry> leaderboard(int n, String player) {
-        return top(n);
-    }
-
-    /** Best scores, highest first. */
-    List<ScoreEntry> top(int n);
+    List<ScoreEntry> leaderboard(int limit, String player);
 }

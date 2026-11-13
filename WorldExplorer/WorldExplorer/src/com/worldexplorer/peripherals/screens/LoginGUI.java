@@ -38,7 +38,7 @@ public class LoginGUI {
             UIManager.put("MenuItem.selectionForeground", Theme.TEAL);
             MySqlDatabase database = new MySqlDatabase();
             SessionManager sessions = new SessionManager(Path.of("mysql-session.cookie"), Path.of("mysql-sessions.db"));
-            new GameGUI(new AuthService(new MySqlUserRepository(database), false), sessions,
+            new GameGUI(new AuthService(new MySqlUserRepository(database)), sessions,
                     new GameServer(), new FishServer(), new MySqlScoreRepository(database)).setVisible(true);
         });
     }

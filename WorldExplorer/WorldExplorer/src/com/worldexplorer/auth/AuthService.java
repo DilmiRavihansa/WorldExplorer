@@ -19,12 +19,7 @@ public class AuthService {
     private final Map<String, Long> lockedUntil = new HashMap<>();
 
     public AuthService(UserRepository users) {
-        this(users, true);
-    }
-
-    public AuthService(UserRepository users, boolean seedDemoUsers) {
         this.users = users;
-        if (seedDemoUsers) seedDemoUsersIfEmpty();
     }
 
     public AuthResult register(String username, char[] password) {
@@ -39,14 +34,6 @@ public class AuthService {
             return AuthResult.fail(AuthResult.Status.USERNAME_TAKEN, "That username is already taken.");
         }
         return AuthResult.ok(name);
-    }
-
-    /** First run only: creates the demo accounts (stored hashed). Delete users.db to reset. */
-    private void seedDemoUsersIfEmpty() {
-        if (!users.isEmpty()) return;
-        users.save("player1", PasswordHasher.hash("pass1".toCharArray()));
-        users.save("player2", PasswordHasher.hash("pass2".toCharArray()));
-        users.save("Marc", PasswordHasher.hash("hello26".toCharArray()));
     }
 
     public synchronized AuthResult login(String username, char[] password) {

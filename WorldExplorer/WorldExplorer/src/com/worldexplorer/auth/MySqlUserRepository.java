@@ -39,19 +39,4 @@ public final class MySqlUserRepository implements UserRepository {
         }
     }
 
-    @Override
-    public void save(String username, String hash) {
-        if (!create(username, hash)) throw new IllegalStateException("Username already exists.");
-    }
-
-    @Override
-    public boolean isEmpty() {
-        try (var connection = database.open();
-             var statement = connection.prepareStatement("SELECT 1 FROM users LIMIT 1");
-             var rows = statement.executeQuery()) {
-            return !rows.next();
-        } catch (SQLException e) {
-            throw MySqlDatabase.failure("Account lookup", e);
-        }
-    }
 }
