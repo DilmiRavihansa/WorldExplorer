@@ -15,6 +15,7 @@ public class GameEngine {
 
     private final String thePlayer;
     private final String mode;
+
     private final QuestionProvider questions;
     private final BonusProvider bonuses;
     private final ScoreRepository scores;

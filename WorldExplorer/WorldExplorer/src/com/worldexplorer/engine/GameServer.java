@@ -21,6 +21,7 @@ import com.worldexplorer.net.HttpSupport;
  * plan (1,000 requests per month) is not used up.
  *
  * The key comes from config.properties (api.key) or the RESTCOUNTRIES_API_KEY environment variable.
+ * External data source and flag images: REST Countries v5, https://restcountries.com/.
  */
 public class GameServer implements QuestionProvider {
 

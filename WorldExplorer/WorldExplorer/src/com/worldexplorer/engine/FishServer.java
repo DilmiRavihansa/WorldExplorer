@@ -16,6 +16,8 @@ import com.worldexplorer.net.HttpSupport;
  * It returns a picture of fish and the number of fish in it ("base64image,solution").
  * Used for the "Count the Fish" bonus round. If the service is not reachable,
  * getBonusGame() returns null and the game simply carries on without a bonus round.
+ * External service reference: Marc Conrad's Fish Game API documentation,
+ * https://marcconrad.com/uob/fish/doc.php (CSV and Base64 response options).
  */
 public class FishServer implements BonusProvider {
     private static final String DEFAULT_URL = "https://marcconrad.com/uob/fish/api.php?out=csv&base64=yes";

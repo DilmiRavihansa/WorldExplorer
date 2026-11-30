@@ -9,6 +9,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
+// External JDBC driver: MySQL Connector/J, https://dev.mysql.com/doc/connector-j/en/.
 public final class MySqlDatabase {
     private static final String LOCAL_SETTINGS = "mysql.local.properties";
 

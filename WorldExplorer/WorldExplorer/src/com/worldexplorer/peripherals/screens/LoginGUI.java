@@ -16,6 +16,10 @@ import java.nio.file.Path;
  * Start-up class (run this one). It is the "composition root": the only place where the concrete
  * services are created and plugged into the window. The window starts on the login screen,
  * or goes straight to the mode screen if a "Remember me" cookie is still valid.
+ *
+ * Generative AI disclosure: OpenAI Codex assisted with reviewing the source
+ * code, drafting the technical report, writing a temporary test harness for
+ * the game engine, and adding source documentation comments.
  */
 public class LoginGUI {
     public static void main(String[] args) {
