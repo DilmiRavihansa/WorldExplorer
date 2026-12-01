@@ -17,9 +17,9 @@ import java.nio.file.Path;
  * services are created and plugged into the window. The window starts on the login screen,
  * or goes straight to the mode screen if a "Remember me" cookie is still valid.
  *
- * Generative AI disclosure: OpenAI Codex assisted with reviewing the source
- * code, drafting the technical report, writing a temporary test harness for
- * the game engine, and adding source documentation comments.
+ * Generative AI disclosure: OpenAI ChatGPT assisted with reviewing the
+ * source code, writing a temporary test harness for the game engine, and
+ * adding source documentation comments.
  */
 public class LoginGUI {
     public static void main(String[] args) {
